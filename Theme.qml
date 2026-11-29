@@ -13,9 +13,6 @@ Scope {
     required property bool darkMode
     // Complete validated snapshots may override colours without replacing QML.
     property var colors: ({})
-    // Palette sync: the values below are mirrored in adapters/Hyprland.lua
-    // (borders, groupbar). Keep both files in step when changing a colour;
-    // accent is intentionally darker in Hyprland borders than in the shell.
     readonly property int panelPadding: 18
     readonly property int panelGap: 12
     // Shared spacing scale; one-off optical adjustments stay literal.

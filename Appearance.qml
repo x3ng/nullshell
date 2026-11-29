@@ -4,9 +4,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import "components/HyprlandControlCommands.js" as Commands
 
-// Apply the effective mode to Hyprland.
+// Notify Hyprland's opted-in appearance hook when the effective mode changes.
+// Compositor palette colours belong to the user's Hyprland configuration.
 // The optional native Settings portal independently reads the persisted mode.
 Scope {
     id: root
@@ -39,7 +39,7 @@ Scope {
         applyingGeneration = compositorGeneration;
         compositorError = "";
         update.command = ["hyprctl", "eval",
-            "dofile(" + Commands.luaString(Quickshell.shellPath("adapters/Hyprland.lua")) + ").apply('" + applyingMode + "')"];
+            "if type(_G.nullshellAppearance) == 'table' and type(_G.nullshellAppearance.apply) == 'function' then _G.nullshellAppearance.apply('" + applyingMode + "') end"];
         update.running = true;
     }
 

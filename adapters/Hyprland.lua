@@ -1,49 +1,5 @@
--- Hyprland-only palette adapter. Quickshell persists the manual mode.
--- Keep neutral surfaces and selection colours in sync with Theme.qml.
--- Window borders use a quieter blue than the shell's interactive accent.
+-- Hyprland workspace layout adapter for explicit panel actions.
 local M = {}
-
-function M.apply(mode)
-  if not mode then
-    local state = os.getenv("XDG_STATE_HOME")
-    if not state or state == "" then state = os.getenv("HOME") .. "/.local/state" end
-    local file = io.open(state .. "/nullshell/appearance-mode", "r")
-    if file then
-      mode = file:read("*a"):match("^%s*(.-)%s*$")
-      file:close()
-    end
-    -- A missing, empty or damaged saved snapshot must still apply a complete palette.
-    if mode ~= "dark" and mode ~= "light" then mode = "dark" end
-  end
-  if mode ~= "dark" and mode ~= "light" then return end
-
-  local dark = mode == "dark"
-  local active = dark and "rgba(568ec2ff)" or "rgba(3d82bdff)"
-  local inactive = dark and "rgba(3e424b80)" or "rgba(8e95a080)"
-  local locked = dark and "rgba(e5bc82ff)" or "rgba(7d5112ff)"
-  hl.config({
-    general = {
-      ["col.active_border"] = active,
-      ["col.inactive_border"] = inactive,
-    },
-    decoration = {
-      shadow = { color = dark and "rgba(00000066)" or "rgba(0f141c22)" },
-    },
-    group = {
-      ["col.border_active"] = active,
-      ["col.border_inactive"] = inactive,
-      ["col.border_locked_active"] = locked,
-      ["col.border_locked_inactive"] = dark and "rgba(69707aff)" or "rgba(8e95a080)",
-      groupbar = {
-        text_color = dark and "rgba(f2f4f6ff)" or "rgba(17191cff)",
-        ["col.active"] = dark and "rgba(1b3d5cff)" or "rgba(b8def8ff)",
-        ["col.inactive"] = dark and "rgba(16181bf5)" or "rgba(f3f4f5fa)",
-        ["col.locked_active"] = dark and "rgba(51432dff)" or "rgba(f0e3cdff)",
-        ["col.locked_inactive"] = dark and "rgba(202227ff)" or "rgba(e2e4e7ff)",
-      },
-    },
-  })
-end
 
 local layouts = { dwindle = true, master = true, scrolling = true, monocle = true }
 function M.is_layout(layout) return layouts[layout] == true end
@@ -54,7 +10,7 @@ function M.set_layout(workspace, layout)
   if type(name) ~= "string" or name == "" then return false, "Workspace no longer exists" end
 
   -- Workspace rules refresh persistent monitor placement too. Preserve manual
-  -- moves until reload, when hyprmoncfg's configured assignments take precedence.
+  -- moves until reload, when confirmed display assignments can take precedence.
   for _, existing in ipairs(hl.get_workspaces()) do
     local monitor = existing.monitor
     if existing.is_persistent and monitor then

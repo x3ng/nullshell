@@ -54,6 +54,8 @@ if 'slow' in args: time.sleep(20)
     env = dict(os.environ, HOME=str(base), XDG_CONFIG_HOME=str(base / "config"),
                XDG_STATE_HOME=str(base / "state"), XDG_CACHE_HOME=str(base / "cache"),
                XDG_RUNTIME_DIR=str(base), QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software",
+               XCURSOR_THEME="Synthetic-Cursor", XCURSOR_SIZE="24",
+               HYPRCURSOR_THEME="Synthetic-Cursor", HYPRCURSOR_SIZE="24",
                PATH=str(binaries), TEST_CALLS=str(base / "calls"),
                DBUS_SYSTEM_BUS_ADDRESS="unix:path=" + str(base / "no-system"))
     for key in ["WAYLAND_DISPLAY", "DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE"]:
@@ -170,6 +172,8 @@ if 'slow' in args: time.sleep(20)
         assert calls[1][-6:] == ["test-terminal", "--", "success", "$literal", "a b", "`literal`"], calls
         assert "--service-type=exec" in calls[0] and "--property=ExitType=cgroup" in calls[0]
         assert "--working-directory=/tmp" in calls[0] and "--expand-environment=no" in calls[0]
+        for cursor_var in ["XCURSOR_THEME", "XCURSOR_SIZE", "HYPRCURSOR_THEME", "HYPRCURSOR_SIZE"]:
+            assert "--setenv=" + cursor_var in calls[0], (cursor_var, calls[0])
         executable.rename(binaries / "disabled")
         call("launch", "missing", "false")
         missing = wait_for(lambda s: len(s["failures"]) == 2 and s["jobs"] == 0)

@@ -121,8 +121,8 @@ details control's tooltip. Nothing is added to the homepage or idle desktop.
 Application search dispatches through short-lived `systemd-run` clients into
 independent user services in `app.slice`. `Type=exec` reports execution failures;
 `ExitType=cgroup` keeps forked descendants owned by the application unit. The
-client does not wait for application exit. Session display, input-method, PATH
-and XDG context are passed by environment variable name, without values in argv.
+client does not wait for application exit. Session display, cursor, input-method,
+PATH and XDG context are passed by environment variable name, without values in argv.
 No shell evaluates desktop-entry arguments. Up to eight dispatches can be pending;
 manager startup has a ten-second deadline. Client timeout/failure is reported as
 a local notification. Accepted dispatch does not guarantee a mapped window.
@@ -136,7 +136,9 @@ change this choice; optional automatic scheduling is described below.
 The native nullshell Settings portal backend publishes the saved choice to
 applications through the standard portal. There is no GSettings writer;
 applications bypassing this portal are outside this publication contract.
-Compositor application errors are exposed by `nullshell ipc call appearance status`.
+On Hyprland, live changes also invoke `_G.nullshellAppearance.apply(mode)` when
+the compositor configuration defines it; compositor application errors are
+exposed by `nullshell ipc call appearance status`.
 
 The desktop exports its actual
 `Theme.qml` colours and observed mode whenever they change, when greeter sync is
