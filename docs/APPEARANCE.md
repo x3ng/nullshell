@@ -65,7 +65,7 @@ can use the same portable descriptor with their own session routing.
 
 `nix/packages.nix` owns dependency paths and activation-file substitution;
 `nix/nixos.nix` owns optional Settings portal activation. QML and helper derivations remain
-independent. The default package installs the complete runtime without user QML.
+independent. The default package combines the runtime with its versioned QML snapshot.
 The runtime includes `curl`; IP location requires no NixOS option or service.
 
 ## Validation

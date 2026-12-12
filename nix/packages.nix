@@ -79,6 +79,12 @@ let
     pathsToLink = [ "/bin" ];
     meta.mainProgram = "nullshell";
   };
+  # Keep the runtime independent of UI edits; publish both in the desktop package.
+  desktop = pkgs.runCommand "nullshell" { meta.mainProgram = "nullshell"; } ''
+    mkdir -p "$out/etc/xdg/quickshell"
+    ln -s ${runtime}/bin "$out/bin"
+    ln -s ${assets}/share/nullshell "$out/etc/xdg/quickshell/nullshell"
+  '';
   greeter =
     pkgs.runCommand "nullshell-greeter"
       {
@@ -128,5 +134,5 @@ in
     helper
     settingsPortal
     ;
-  default = runtime;
+  default = desktop;
 }

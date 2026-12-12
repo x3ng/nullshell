@@ -1,23 +1,21 @@
 # Deployment contract
 
 Installation does not start processes or install Quickshell user services.
-Configure the session to start each process once, using Quickshell directly.
+Configure the session to start each process once, using the nullshell CLI.
 For example, in Hyprland 0.57 Lua:
 
 ```lua
 hl.on("hyprland.start", function()
-  hl.exec_cmd("quickshell -c nullshell/lock --no-duplicate")
-  hl.exec_cmd("quickshell -c nullshell/polkit --no-duplicate")
-  hl.exec_cmd("quickshell -c nullshell --no-duplicate")
+  hl.exec_cmd("nullshell locker --no-duplicate")
+  hl.exec_cmd("nullshell polkit --no-duplicate")
+  hl.exec_cmd("nullshell desktop --no-duplicate")
   hl.exec_cmd("nullshell sleep-bridge")
 end)
 ```
 
-Prefer calling native `quickshell -c ...` and `quickshell ipc -c ...` directly in
-compositor startup and keybinds so no wrapper process sits between the compositor
-and Quickshell. `nullshell desktop`, `locker`, `polkit` and `ipc` remain optional
-compatibility shorthands for those same `quickshell -c` commands. `nullshell lock`
-(`nullshell-lock`) and `nullshell sleep-bridge` (`nullshell-helper sleep-bridge`)
+Use `nullshell ipc call launcher toggle` for the launcher. The startup and IPC
+commands exec upstream Quickshell with the same native configuration names.
+`nullshell lock` (`nullshell-lock`) and `nullshell sleep-bridge` (`nullshell-helper sleep-bridge`)
 are dedicated helpers for OS capabilities Quickshell does not provide (starting an
 absent locker and waiting for a confirmed compositor lock, and logind sleep
 coordination).
@@ -77,15 +75,18 @@ one complete runtime plus PAM/Polkit/UPower environment. Portal and greeter
 integration are explicit opt-ins. There is currently no dedicated
 Home Manager module. Consumers may manage their QML/configuration through Home
 Manager explicitly; installation does not select or require a configuration manager.
-The default package is the runtime; it contains no desktop QML snapshot and does
-not replace upstream Quickshell with a wrapper.
+The default package includes the runtime and a matching QML snapshot under
+`etc/xdg/quickshell/nullshell`. The module exposes it in `/etc/xdg/quickshell`.
+A user configuration with the same name takes precedence. When migrating, move
+it out of the search path between sessions after the system snapshot is installed.
+The separate runtime output provides commands and dependencies alone.
 
 NetworkManager and BlueZ services remain explicit host choices; this module does
 not enable them. Their command-line tools are not included as direct runtime
 dependencies. See [the dependency contract](DEPENDENCIES.md) for each feature's
 requirements and the current network panel's supported operations.
 
-Maintain QML separately under Quickshell's standard configuration directories.
+Keep development checkouts outside the configuration search path.
 `nullshell desktop`, `locker`, `polkit` and IPC use native names `nullshell`,
 `nullshell/lock` and `nullshell/polkit`. No custom directory inference or fallback
 is used. The greeter consumes only its separate system-owned resource snapshot.

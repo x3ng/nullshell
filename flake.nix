@@ -25,6 +25,7 @@
         in
         {
           inherit (packages) greeter runtime;
+          desktop = packages.default;
           panel = import ./nix/tests/panel.nix { inherit pkgs packages; };
           preview = import ./nix/tests/preview.nix { inherit pkgs packages; };
           config = import ./nix/tests/config.nix { inherit pkgs; };

@@ -108,24 +108,12 @@ static screenshots. Test authentication and real backend behavior in VMs.
 Preview work must not require rebuilding Rust. Rebuild the helper only when its
 source or protocol changes; test it on private buses/VMs before real integration.
 
-## Editable desktop checkout
+## Separate development from the installed session
 
-Clone this repository to `$XDG_CONFIG_HOME/quickshell/nullshell`. The root
-`shell.qml` is a native Quickshell configuration entry. The runtime package
-provides dependencies/helper and the `nullshell` launcher without QML assets.
-It resolves this checkout for both direct startup and IPC. `quickshell -c nullshell`
-also works with dependencies on PATH, but must not run beside an existing desktop process.
-
-Desktop QML is watched by Quickshell, so editing this checkout takes effect on
-save. That is a supported way to work; revert with Git if an edit goes wrong. A
-live reload recreates notification/idle objects, while persisted state survives.
-The isolated previews let you iterate on layout without that reload.
-The locker and Polkit agent disable watching and must not be restarted to preview
-an edit. Inspect their dedicated previews; apply accepted changes on next login.
-The system greeter uses the independently deployed package snapshot.
-
-The consumer manages compositor and application configuration independently.
-No Home Manager ownership or out-of-store symlink is required.
+Keep the checkout outside Quickshell’s configuration search path. Use source
+previews for UI iteration and the integration VMs for session behavior. Check
+the packaged snapshot in a fresh session after deployment. Never restart an
+active locker or authentication agent to inspect an edit.
 
 ## Read-only login information preview
 

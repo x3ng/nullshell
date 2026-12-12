@@ -1,13 +1,16 @@
 { pkgs, packages }:
 let
   hyprConfig = pkgs.writeText "nullshell-test-hyprland.lua" ''
-    hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true } })
+    -- Allow the keyboard test to reactivate a previously detached settings page.
+    hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, focus_on_activate = true } })
     hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+    -- The preview exercises client-requested sizes, including a tall portrait window.
+    hl.window_rule({ match = { title = "^.* · nullshell preview$" }, float = true })
     hl.on("hyprland.start", function()
-      hl.exec_cmd("${packages.runtime}/bin/nullshell locker --no-duplicate")
-      hl.exec_cmd("${packages.runtime}/bin/nullshell polkit --no-duplicate")
-      hl.exec_cmd("${packages.runtime}/bin/nullshell desktop --no-duplicate")
-      hl.exec_cmd("${packages.runtime}/bin/nullshell sleep-bridge")
+      hl.exec_cmd("nullshell locker --no-duplicate")
+      hl.exec_cmd("nullshell polkit --no-duplicate")
+      hl.exec_cmd("nullshell desktop --no-duplicate")
+      hl.exec_cmd("nullshell sleep-bridge")
     end)
   '';
 in
@@ -16,8 +19,6 @@ pkgs.testers.runNixOSTest {
   nodes.machine = { ... }: {
     imports = [ ../nixos.nix ];
     programs.nullshell.enable = true;
-    # Synthetic system-wide XDG configuration, owned only by this test VM.
-    environment.etc."xdg/quickshell/nullshell".source = "${packages.assets}/share/nullshell";
     programs.nullshell.appearance.portal.enable = true;
     security.polkit.enablePkexecWrapper = true;
     programs.hyprland.enable = true;
@@ -40,10 +41,9 @@ pkgs.testers.runNixOSTest {
     };
     services.getty.autologinUser = "preview";
     environment.systemPackages = [
-      packages.runtime
       pkgs.wtype
       pkgs.quickshell
-      pkgs.python3
+      (pkgs.python3.withPackages (p: [ p.pillow ]))
       pkgs.grim
       pkgs.polkit
     ];
@@ -55,7 +55,7 @@ pkgs.testers.runNixOSTest {
       if [ "$(tty)" = /dev/tty1 ]; then
         mkdir -p "$HOME/.local/state/quickshell"
         printf 'true\n' > "$HOME/.local/state/quickshell/keep-awake"
-        ${packages.runtime}/bin/nullshell migrate-state
+        nullshell migrate-state
         export LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=Hyprland
         exec Hyprland --config ${hyprConfig} > "$HOME/compositor.log" 2>&1
       fi
@@ -102,7 +102,8 @@ pkgs.testers.runNixOSTest {
     def shell_pid(entry):
         instances = json.loads(machine.succeed(user("quickshell list --all --json")))
         return next(str(instance["pid"]) for instance in instances
-                    if instance["config_path"] == "${packages.assets}/share/nullshell/" + entry)
+                    if machine.execute("test " + shlex.quote(instance["config_path"]) +
+                                       " -ef ${packages.assets}/share/nullshell/" + entry)[0] == 0)
     # Preview the actual panel without replacing any of the desktop owners.
     desktop_pid = shell_pid("shell.qml")
     machine.succeed(user("nullshell desktop --daemonize --no-duplicate"))
@@ -115,7 +116,8 @@ pkgs.testers.runNixOSTest {
     machine.wait_until_succeeds(user(hyprctl + "layers -j") + " | grep nullshell-preview-panel", timeout=timedelta(seconds=10))
     preview_call("quit")
     machine.wait_until_fails(user(preview + " status"), timeout=timedelta(seconds=10))
-    machine.succeed(user("python3 ${../../tests/test_panel_preview.py} --qml ${packages.assets}/share/nullshell/preview-panel.qml --keyboard --screenshots /home/preview/panel-screenshots"))
+    # Use Mesa software GL for grabToImage, as in the headless panel check.
+    machine.succeed(user("env -u QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE=1 python3 ${../../tests/test_panel_preview.py} --qml ${packages.assets}/share/nullshell/preview-panel.qml --keyboard --screenshots /home/preview/panel-screenshots"))
     machine.copy_from_machine("/home/preview/panel-screenshots", "panel-preview")
     assert json.loads(machine.succeed(idle))["keepAwake"]
     assert shell_pid("shell.qml") == desktop_pid

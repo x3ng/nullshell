@@ -65,7 +65,8 @@ in
   };
   config = lib.mkMerge [
     (lib.mkIf cfg.enable {
-      environment.systemPackages = [ packages.runtime ];
+      environment.systemPackages = [ packages.default ];
+      environment.etc."xdg/quickshell/nullshell".source = "${packages.default}/etc/xdg/quickshell/nullshell";
       security.pam.services.nullshell-lock = { };
       security.polkit.enable = true;
       services.upower.enable = true;
