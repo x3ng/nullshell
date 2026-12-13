@@ -67,8 +67,9 @@ services as feature requirements rather than unconditionally enabling them in a
 package install hook. Build/test dependencies such as Cargo, Python, labwc and
 wtype are not runtime requirements.
 
-The Nix runtime exposes tools on PATH so native `quickshell -c nullshell` works
-without hidden launcher setup. `programs.nullshell.enable` additionally configures
+The default Nix package exposes the nullshell CLI and selects its bundled QML.
+The standalone runtime supports separately installed named configurations.
+`programs.nullshell.enable` installs the default package and configures
 PAM, Polkit and UPower. Portal and greetd integration have separate opt-ins.
 It does not enable NetworkManager, BlueZ, PipeWire or a power-profile daemon;
 consumers select these in their host configuration. Personal lid/power-key policy,

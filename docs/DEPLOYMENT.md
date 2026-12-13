@@ -14,7 +14,7 @@ end)
 ```
 
 Use `nullshell ipc call launcher toggle` for the launcher. The startup and IPC
-commands exec upstream Quickshell with the same native configuration names.
+commands select the same QML entry through upstream Quickshell.
 `nullshell lock` (`nullshell-lock`) and `nullshell sleep-bridge` (`nullshell-helper sleep-bridge`)
 are dedicated helpers for OS capabilities Quickshell does not provide (starting an
 absent locker and waiting for a confirmed compositor lock, and logind sleep
@@ -75,21 +75,19 @@ one complete runtime plus PAM/Polkit/UPower environment. Portal and greeter
 integration are explicit opt-ins. There is currently no dedicated
 Home Manager module. Consumers may manage their QML/configuration through Home
 Manager explicitly; installation does not select or require a configuration manager.
-The default package includes the runtime and a matching QML snapshot under
-`etc/xdg/quickshell/nullshell`. The module exposes it in `/etc/xdg/quickshell`.
-A user configuration with the same name takes precedence. When migrating, move
-it out of the search path between sessions after the system snapshot is installed.
-The separate runtime output provides commands and dependencies alone.
+The default package pins the desktop, locker and Polkit agent to its QML snapshot.
+The launcher uses Quickshell's native `--path` for startup and IPC, including
+lock requests and region captures. Same-name XDG configs cannot override it.
+The module does not install a global Quickshell configuration. Use a fresh
+session after updates because the instance path can change across versions.
 
 NetworkManager and BlueZ services remain explicit host choices; this module does
 not enable them. Their command-line tools are not included as direct runtime
 dependencies. See [the dependency contract](DEPENDENCIES.md) for each feature's
 requirements and the current network panel's supported operations.
 
-Keep development checkouts outside the configuration search path.
-`nullshell desktop`, `locker`, `polkit` and IPC use native names `nullshell`,
-`nullshell/lock` and `nullshell/polkit`. No custom directory inference or fallback
-is used. The greeter consumes only its separate system-owned resource snapshot.
+The standalone `packages.runtime` output keeps native named configuration
+discovery for separately supplied QML. The greeter has its own deployment.
 Preview commands alone accept `NULLSHELL_DATA_DIR` for an explicit source tree.
 The system greeter takes its Wayland session entries from `XDG_DATA_DIRS`, not
 user data directories. The NixOS module adds the system profile to that search.

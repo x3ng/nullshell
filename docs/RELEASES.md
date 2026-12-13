@@ -26,8 +26,9 @@ The display and idle pages have their own preview and state tests. Nested
 Hyprland covers display persistence and virtual hotplug; it does not substitute
 for real external connectors, lid or resume testing.
 
-Keep upstream Quickshell and native named configuration discovery. Install the
-helper/runtime independently of user QML; greeter resources remain separate.
+Verify that the default Nix package uses the same pinned QML for startup and
+IPC even with conflicting user configurations. Keep the upstream Quickshell
+executable, standalone runtime and independent greeter resources available.
 Configuration management, including optional consumer-owned Home Manager use,
 is an explicit user choice. Legacy state migration is now an explicit command.
 

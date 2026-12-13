@@ -1,28 +1,40 @@
 #!/bin/sh
 set -eu
 
-# User sessions use Quickshell's native named-config discovery. Explicit paths
-# are reserved for isolated previews and system-owned greeter resources.
 prefix=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 mode=${1:-desktop}
 if [ "$#" -gt 0 ]; then shift; fi
 helpers=${NULLSHELL_LIBEXEC_DIR:-$prefix/bin}
+# Resolve the same entry for launch and IPC. A packaged session never falls
+# back to a user configuration, even when the snapshot is incomplete.
+session() {
+    component=$1
+    action=$2
+    shift 2
+    case "$component" in
+        desktop) suffix= ;;
+        locker) suffix=/lock ;;
+        polkit) suffix=/polkit ;;
+    esac
+    if [ -n "${NULLSHELL_SESSION_DIR:-}" ]; then
+        entry=$NULLSHELL_SESSION_DIR$suffix/shell.qml
+        [ -f "$entry" ] || { echo "Missing nullshell resource: $entry" >&2; exit 1; }
+        set -- --path "$entry" "$@"
+    else
+        set -- -c "nullshell$suffix" "$@"
+    fi
+    if [ "$action" = ipc ]; then set -- ipc "$@"; fi
+    exec quickshell "$@"
+}
 case "$mode" in
-    desktop|locker|polkit)
-        config=nullshell
-        case "$mode" in locker) config=nullshell/lock ;; polkit) config=nullshell/polkit ;; esac
-        exec quickshell -c "$config" "$@" ;;
-    capture-region) exec quickshell ipc -c nullshell call capture region ;;
+    desktop|locker|polkit) session "$mode" start "$@" ;;
+    capture-region) session desktop ipc call capture region ;;
     lock) exec sh "$helpers/nullshell-lock" "$@" ;;
     migrate-state) exec sh "$helpers/nullshell-migrate-state" "$@" ;;
     ipc)
-        config=nullshell
-        case "${1:-}" in
-            desktop) shift ;;
-            locker) config=nullshell/lock; shift ;;
-            polkit) config=nullshell/polkit; shift ;;
-        esac
-        exec quickshell ipc -c "$config" "$@" ;;
+        target=desktop
+        case "${1:-}" in desktop|locker|polkit) target=$1; shift ;; esac
+        session "$target" ipc "$@" ;;
     sleep-bridge)
         exec nullshell-helper sleep-bridge \
             --resume-command '["hyprctl","dispatch","hl.dsp.dpms({action = \"on\"})"]' "$@" ;;

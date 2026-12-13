@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 source = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='nullshell-routing-') as tmp:
     probe.mkdir()
     for name in ('quickshell', 'nullshell-helper'):
         path = probe / name
-        path.write_text('#!/usr/bin/env python3\nimport json,os,sys\nprint(json.dumps({"args":sys.argv[1:],"data":os.environ.get("NULLSHELL_DATA_DIR")}))\n')
+        path.write_text('#!' + sys.executable + '\nimport json,os,sys\nprint(json.dumps({"args":sys.argv[1:],"data":os.environ.get("NULLSHELL_DATA_DIR")}))\n')
         path.chmod(0o755)
     env = {k: v for k, v in os.environ.items() if not k.startswith('NULLSHELL_')}
     env.update(HOME=str(root / 'home'), XDG_CONFIG_HOME=str(root / 'config'),
@@ -44,6 +45,21 @@ with tempfile.TemporaryDirectory(prefix='nullshell-routing-') as tmp:
         value = run('ipc', mode, 'call', 'probe', 'status')
         assert value['args'] == ['ipc', '-c', name, 'call', 'probe', 'status']
     assert run('capture-region')['args'] == ['ipc', '-c', 'nullshell', 'call', 'capture', 'region']
+    snapshot = root / 'pinned snapshot'
+    pinned = {'NULLSHELL_SESSION_DIR': str(snapshot), 'NULLSHELL_DATA_DIR': str(local)}
+    for mode, relative in [('desktop', 'shell.qml'), ('locker', 'lock/shell.qml'),
+                           ('polkit', 'polkit/shell.qml')]:
+        entry = snapshot / relative
+        assert 'Missing nullshell resource' in run(mode, extra=pinned, success=False)
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.touch()
+        selector = ['--path', str(entry)]
+        assert run(mode, '--no-duplicate', extra=pinned)['args'] == selector + ['--no-duplicate']
+        assert run('ipc', mode, 'show', extra=pinned)['args'] == ['ipc', *selector, 'show']
+    desktop = ['--path', str(snapshot / 'shell.qml')]
+    assert run(extra=pinned)['args'] == desktop
+    assert run('ipc', 'show', extra=pinned)['args'] == ['ipc', *desktop, 'show']
+    assert run('capture-region', extra=pinned)['args'] == ['ipc', *desktop, 'call', 'capture', 'region']
     # Satty owns persistence. A capture that is only viewed/copied never creates a PNG.
     for name, body in {
         'xdg-user-dir': 'printf "%s/Pictures with spaces\\n" "$HOME"',

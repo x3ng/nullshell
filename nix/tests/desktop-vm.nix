@@ -55,6 +55,12 @@ pkgs.testers.runNixOSTest {
       if [ "$(tty)" = /dev/tty1 ]; then
         mkdir -p "$HOME/.local/state/quickshell"
         printf 'true\n' > "$HOME/.local/state/quickshell/keep-awake"
+        # Same-name user configs must not shadow the installed session or its IPC.
+        for sub in . lock polkit; do
+          dir="$HOME/.config/quickshell/nullshell/$sub"
+          mkdir -p "$dir"
+          echo 'invalid user configuration' > "$dir/shell.qml"
+        done
         nullshell migrate-state
         export LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=Hyprland
         exec Hyprland --config ${hyprConfig} > "$HOME/compositor.log" 2>&1
@@ -68,6 +74,7 @@ pkgs.testers.runNixOSTest {
 
     machine.start()
     machine.wait_for_unit("multi-user.target")
+    machine.fail("test -e /etc/xdg/quickshell/nullshell")
     try:
         machine.wait_until_succeeds("test -S /run/user/1000/wayland-1", timeout=timedelta(seconds=30))
     except Exception:

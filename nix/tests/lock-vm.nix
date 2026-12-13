@@ -61,6 +61,7 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.succeed("test -f /etc/pam.d/nullshell-lock")
     machine.succeed("printf '%s\\n' test-only-password | su -s /bin/sh preview -c 'pamtester nullshell-lock preview authenticate'")
+    machine.succeed("su -s /bin/sh preview -c 'mkdir -p ~/.config/quickshell/nullshell/lock && touch ~/.config/quickshell/nullshell/lock/shell.qml'")
     machine.succeed("systemctl start lock-test-compositor")
     machine.wait_until_succeeds("test -S /run/user/1000/wayland-1", timeout=timedelta(seconds=30))
 

@@ -7,9 +7,9 @@ Quickshell 的辅助工具与 QML 界面配置。helper 只补充原生能力缺
 
 ## 日常使用
 
-Nix 默认包提供 nullshell 命令、运行依赖和同一版本的 QML 快照。NixOS 模块将快照
-发布到系统 XDG 配置目录。用户目录里的同名配置优先，迁移时请在退出旧会话后
-将旧配置移出 Quickshell 搜索路径。安装不会改写用户文件或启动进程。
+Nix 默认包包含 nullshell 命令、运行依赖和同版本的 QML。启动和 IPC 都使用包内
+资源，用户目录里的同名 Quickshell 配置不会覆盖它。无需移动旧配置。安装不会改写
+用户文件或启动进程。切换版本前先退出旧图形会话，避免不同版本的实例同时运行。
 
 按[部署指南](docs/DEPLOYMENT.md)配置会话启动。桌面、锁屏和认证代理分别使用
 `nullshell desktop`、`nullshell locker` 和 `nullshell polkit`。快捷键通过

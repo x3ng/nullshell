@@ -58,33 +58,26 @@ let
     wvkbd
     util-linux
   ];
-  # No QML snapshot dependency: editing the checkout does not rebuild runtime.
-  launcher =
-    pkgs.runCommand "nullshell-runtime"
-      {
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        meta.mainProgram = "nullshell";
-      }
-      ''
+  # Both launchers use the same upstream binaries. Only the desktop pins QML.
+  mkRuntime = name: packaged:
+    let
+      launcher = pkgs.runCommand "${name}-launcher" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
         mkdir -p $out/bin
         makeWrapper ${pkgs.runtimeShell} $out/bin/nullshell \
           --add-flags ${../bin/nullshell} \
           --set NULLSHELL_LIBEXEC_DIR ${../bin} \
+          ${lib.optionalString packaged "--set NULLSHELL_SESSION_DIR ${assets}/share/nullshell"} \
           --prefix PATH : "$out/bin:${lib.makeBinPath runtimeDependencies}"
       '';
-  # Aggregate native upstream binaries; never shadow quickshell with a wrapper.
-  runtime = pkgs.buildEnv {
-    name = "nullshell-runtime";
-    paths = [ launcher ] ++ runtimeDependencies;
-    pathsToLink = [ "/bin" ];
-    meta.mainProgram = "nullshell";
-  };
-  # Keep the runtime independent of UI edits; publish both in the desktop package.
-  desktop = pkgs.runCommand "nullshell" { meta.mainProgram = "nullshell"; } ''
-    mkdir -p "$out/etc/xdg/quickshell"
-    ln -s ${runtime}/bin "$out/bin"
-    ln -s ${assets}/share/nullshell "$out/etc/xdg/quickshell/nullshell"
-  '';
+    in
+    pkgs.buildEnv {
+      inherit name;
+      paths = [ launcher ] ++ runtimeDependencies;
+      pathsToLink = [ "/bin" ];
+      meta.mainProgram = "nullshell";
+    };
+  runtime = mkRuntime "nullshell-runtime" false;
+  desktop = mkRuntime "nullshell" true;
   greeter =
     pkgs.runCommand "nullshell-greeter"
       {
